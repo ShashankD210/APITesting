@@ -1,0 +1,6 @@
+# Pure Python stdlib only — no external dependencies required.
+# If you prefer pinned installs for isolated environments:
+#
+#   pip install -r requirements.txt
+#
+# (Empty because the project relies solely on Python standard library.)
