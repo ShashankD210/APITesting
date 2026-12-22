@@ -16,12 +16,11 @@ from apipentest.evidence import EvidenceLedger
 from apipentest.evidence_export import export_s3_object_lock
 
 
-@pytest.mark.integration
 def test_live_s3_object_lock_retains_verified_report(tmp_path):
     bucket = os.getenv("APIPENTEST_S3_TEST_BUCKET")
     if not bucket:
         pytest.skip("APIPENTEST_S3_TEST_BUCKET is not configured")
-    boto3 = pytest.importorskip("boto3")
+    pytest.importorskip("boto3")
     import boto3 as boto3_module
 
     ledger = EvidenceLedger()
