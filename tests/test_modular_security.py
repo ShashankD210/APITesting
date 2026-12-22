@@ -1,8 +1,7 @@
 """Unit tests for scope, evidence, API security predicates and audit history."""
 import json
-from pathlib import Path
 
-from apipentest.scope import load_manifest, ScopePolicy
+from apipentest.scope import load_manifest
 from apipentest.evidence import EvidenceLedger
 from apipentest.history import record_assessment, list_assessments
 from apipentest.checks import (
@@ -93,3 +92,15 @@ def test_sqlite_assessment_history(tmp_path):
     assert len(rows) == 1
     assert rows[0]["assessment_id"] == "assessment-1"
     assert rows[0]["request_count"] == 4
+
+def test_report_hash_and_evidence_chain_verification():
+    from apipentest.evidence import verify_report
+    ledger = EvidenceLedger()
+    findings = [ledger.add({"severity": "info", "title": "safe", "detail": "test", "evidence": "none"})]
+    report = {"findings": findings, "evidence_chain_valid": ledger.verify(), "request_count": 1}
+    import hashlib
+    payload = json.dumps(report, sort_keys=True, separators=(",", ":")).encode()
+    report["report_sha256"] = hashlib.sha256(payload).hexdigest()
+    assert verify_report(report)
+    report["request_count"] = 2
+    assert not verify_report(report)
