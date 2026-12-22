@@ -6,6 +6,7 @@
   request-budget accounting. The legacy CLI calls this module through a compatibility
   wrapper; output formats and existing module entry points remain stable.
 - `apipentest.probes.api3`: pure, independently tested JSON response-field analysis. The legacy CLI now delegates API3 field inspection to this module; transport and presentation remain in the CLI adapter.
+- `apipentest.probes.api1` and `apipentest.probes.api2`: dependency-injected BOLA and authentication probe logic. Network requests are supplied by the CLI adapter, so manifest scope and request budgets remain centralized.
 - `apipentest.contracts`: versioned application-specific identity and API1–API5/API6/API10
   contract loader and bounded executor.
 - `apipentest.evidence_export`: S3 Object Lock export adapter with bucket lock/versioning
