@@ -31,7 +31,7 @@ def test_api2_anonymous_and_forged_token_are_not_confirmed_by_status_alone():
     run_api2("https://api.test/v1/profile", "GET", headers, None, request,
              lambda *args, **kwargs: findings.append((args, kwargs)),
              lambda *_: None, lambda *_: None)
-    assert len(findings) == 2
+    assert len(findings) == 3  # anonymous, forged JWT and generic admin-route status
     assert all(kwargs["confidence"] == "suspected" for _, kwargs in findings)
     assert calls[0][2] == {}
     assert calls[1][2]["Authorization"].startswith("Bearer ")
