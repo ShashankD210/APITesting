@@ -61,6 +61,19 @@ The GitHub Actions run on the pre-follow-up PR head (`4e9e4cdf97bfee4fd8e681f2a1
 
 The follow-up changes the package-data key to the supported wildcard (`*`). A fresh build result for that correction is still pending; therefore package build readiness is not yet verified.
 
+## Follow-up hardening prepared in PR #3
+
+- Enforced an exact target origin (scheme, hostname, and port) for scanner HTTP requests.
+- Blocked redirects that leave the authorized target origin.
+- Added a total request budget (default 100; maximum 500), counting retries, and a default retry delay.
+- Removed direct cloud-metadata, loopback, and private-network SSRF parameter payloads; active SSRF probing now requires an explicit HTTPS callback controlled by the operator.
+- Added a `confidence` field; heuristic findings default to `suspected`. HTTP status alone is not a confirmed finding.
+- Added a partial API9 OpenAPI JSON route comparison.
+- Corrected category mapping for mass assignment (API3), CORS (API8), and SQL injection (supplementary).
+- Added loopback integration tests for a controlled API and cross-origin redirect blocking.
+
+API6 and API10 remain explicitly unimplemented because meaningful testing requires application-specific business-flow definitions and source/integration visibility into upstream API consumption. API1, API2, API3, API4, API5, API7, API8, and API9 are partial/heuristic. See `OWASP_COVERAGE.md`.
+
 ## Production-readiness gates still required
 
 1. Run the new CI workflow and resolve all findings; this review environment cannot execute the GitHub Actions runner.
