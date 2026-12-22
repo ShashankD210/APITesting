@@ -25,8 +25,8 @@ environment variables; no secret values belong in the JSON manifest.
 
 ## Retention-locked evidence
 
-See `apipentest.evidence_export.export_s3_object_lock`. It requires a bucket with S3
-Object Lock enabled and versioning enabled. COMPLIANCE mode is the default. Configure
+See `apipentest.evidence_export.export_s3_object_lock`. It verifies the report SHA-256 and evidence chain before upload, and requires a bucket
+with S3 Object Lock enabled and versioning enabled. COMPLIANCE mode is the default. Configure
 separate IAM administration, retention/legal-hold policy, encryption, logging, and recovery.
 The adapter does not provision the bucket or IAM policy and must be validated in a dedicated
 test account before use. SQLite is not an immutable evidence store.
