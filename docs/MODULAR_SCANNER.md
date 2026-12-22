@@ -9,7 +9,10 @@
 - `apipentest.probes.api1` and `apipentest.probes.api2`: dependency-injected BOLA and authentication probe logic. Network requests are supplied by the CLI adapter, so manifest scope and request budgets remain centralized.
 - `apipentest.probes.api4` and `apipentest.probes.api5`: dependency-injected rate-limit observation and function-level authorization probes. API4 is read-only and bounded; API5 remains disabled unless explicit active-probe opt-in is set. Both use the shared scoped transport.
 - `apipentest.contracts`: versioned application-specific identity and API1–API5/API6/API10
-  contract loader and bounded executor.
+  contract loader and bounded executor. API6 can verify persisted business state after an
+  idempotency replay; API10 recursively enforces response-field allowlists and byte limits.
+- `tests/test_contracts_integration.py`: offline controlled fixture integration coverage for
+  API1–API6 and API10 using injected identities, scope policy and request transport.
 - `apipentest.evidence_export`: S3 Object Lock export adapter with bucket lock/versioning
   checks, SHA-256 checksum and retention mode.
 - `apipentest.evidence`: sanitized hash-chained evidence and report verification.
