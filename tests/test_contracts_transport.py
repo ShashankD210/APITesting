@@ -190,3 +190,83 @@ def test_api10_rejects_nested_unapproved_upstream_fields(tmp_path):
         lambda *_: (200, {}, '{"id":"1","profile":{"status":"ok","internal_debug":true}}', None),
     )
     assert not result["passed"]
+
+
+def test_api10_path_specific_allowlists_validate_nested_objects_and_arrays(tmp_path):
+    path = tmp_path / "api10-paths.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "identities": {"proxy": {"headers_env": "PROXY_HEADERS"}},
+        "api10": [{
+            "id": "path-specific-proxy",
+            "identity": "proxy",
+            "path": "/v1/proxy",
+            "allowed_fields": {
+                "$": ["id", "profile", "items"],
+                "$.profile": ["display_name", "status"],
+                "$.items[]": ["sku", "quantity"]
+            },
+            "required_fields": {
+                "$": ["id", "profile"],
+                "$.profile": ["status"]
+            },
+            "expected_status": [200]
+        }]
+    }), encoding="utf-8")
+    contract = load_contracts(path, {"PROXY_HEADERS": "{}"})
+    response = {
+        "id": "upstream-1",
+        "profile": {"display_name": "fixture", "status": "ok"},
+        "items": [{"sku": "fixture-sku", "quantity": 1}]
+    }
+    result = execute_contracts(
+        contract, "https://api.example.test", _policy(),
+        lambda *_: (200, {}, json.dumps(response), None),
+    )
+    assert result["passed"]
+
+    response["profile"]["internal_debug"] = True
+    rejected = execute_contracts(
+        contract, "https://api.example.test", _policy(),
+        lambda *_: (200, {}, json.dumps(response), None),
+    )
+    assert not rejected["passed"]
+
+
+def test_api10_path_specific_allowlist_rejects_unconfigured_nested_object_path(tmp_path):
+    path = tmp_path / "api10-missing-path.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "identities": {"proxy": {"headers_env": "PROXY_HEADERS"}},
+        "api10": [{
+            "id": "missing-profile-policy",
+            "identity": "proxy",
+            "path": "/v1/proxy",
+            "allowed_fields": {"$": ["id", "profile"]},
+            "expected_status": [200]
+        }]
+    }), encoding="utf-8")
+    contract = load_contracts(path, {"PROXY_HEADERS": "{}"})
+    result = execute_contracts(
+        contract, "https://api.example.test", _policy(),
+        lambda *_: (200, {}, '{"id":"x","profile":{"status":"ok"}}', None),
+    )
+    assert not result["passed"]
+
+
+def test_api10_path_specific_required_fields_must_be_allowed(tmp_path):
+    path = tmp_path / "api10-invalid-required.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "identities": {"proxy": {"headers_env": "PROXY_HEADERS"}},
+        "api10": [{
+            "id": "invalid-required",
+            "identity": "proxy",
+            "path": "/v1/proxy",
+            "allowed_fields": {"$": ["id"]},
+            "required_fields": {"$": ["secret"]},
+            "expected_status": [200]
+        }]
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="path-specific required_fields"):
+        load_contracts(path, {"PROXY_HEADERS": "{}"})
