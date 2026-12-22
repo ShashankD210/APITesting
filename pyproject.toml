@@ -43,7 +43,7 @@ package-dir = {"" = "src"}
 py-modules = ["api_pentest"]
 
 [tool.setuptools.package-data]
-"" = ["*.md", "*.txt", "*.sh"]
+"*" = ["*.md", "*.txt", "*.sh"]
 
 [tool.ruff]
 line-length = 127
