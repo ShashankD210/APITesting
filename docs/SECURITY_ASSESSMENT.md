@@ -51,6 +51,16 @@ The project is a Python command-line HTTP scanner. It is not itself an API serve
 - Corrected the setuptools src-layout configuration and repository URLs.
 - Replaced the permissive legacy CI workflow with a Python 3.9–3.13 test/build matrix, Ruff lint, Bandit, and pip-audit.
 
+## CI validation status
+
+The GitHub Actions run on the pre-follow-up PR head (`4e9e4cdf97bfee4fd8e681f2a11f6009bf0975e9`) recorded:
+- Ruff lint and pytest passed on Python 3.9, 3.10, 3.12, and 3.13.
+- Python 3.11 lint and pytest passed.
+- Bandit and pip-audit passed.
+- The Python 3.11 distribution build failed because the setuptools package-data table used an invalid empty package key.
+
+The follow-up changes the package-data key to the supported wildcard (`*`). A fresh build result for that correction is still pending; therefore package build readiness is not yet verified.
+
 ## Production-readiness gates still required
 
 1. Run the new CI workflow and resolve all findings; this review environment cannot execute the GitHub Actions runner.
