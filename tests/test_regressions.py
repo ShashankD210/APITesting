@@ -55,3 +55,58 @@ def test_jwt_none_probe_does_not_raise_name_error(monkeypatch, capsys):
         None,
     )
     assert "JWT alg:none rejected" in capsys.readouterr().out
+
+
+
+def test_http_client_blocks_out_of_scope_origin(monkeypatch):
+    called = []
+    monkeypatch.setattr(api.urllib.request, "urlopen", lambda *_args, **_kwargs: called.append(True))
+    api.SCAN_SCOPE_ORIGIN = ("https", "allowed.example", 443)
+    status, _headers, body, _waf = api.http_request("https://other.example/private", retries=1)
+    assert status == 0
+    assert body == "out-of-scope origin blocked"
+    assert called == []
+
+
+def test_http_client_enforces_hard_request_budget(monkeypatch):
+    class Response:
+        status = 200
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self):
+            return b"ok"
+
+    monkeypatch.setattr(api.urllib.request, "urlopen", lambda *_args, **_kwargs: Response())
+    api.SCAN_SCOPE_ORIGIN = ("https", "example.test", 443)
+    api.SCAN_REQUEST_COUNT = 0
+    api.SCAN_REQUEST_BUDGET = 1
+    first = api.http_request("https://example.test/one", retries=1)
+    second = api.http_request("https://example.test/two", retries=1)
+    assert first[0] == 200
+    assert second[0] == 0
+    assert second[2] == "request budget exhausted"
+    assert api.SCAN_REQUEST_COUNT == 1
+    api.SCAN_SCOPE_ORIGIN = None
+    api.SCAN_REQUEST_BUDGET = 100
+
+
+def test_findings_default_to_suspected_not_confirmed():
+    api.FINDINGS.clear()
+    api.log_finding("high", "Status-only probe", "HTTP 200 response", "status=200")
+    assert api.FINDINGS[-1]["confidence"] == "suspected"
+    assert api.FINDINGS[-1]["confidence"] != "confirmed"
+
+
+def test_ssrf_probe_requires_controlled_https_canary(monkeypatch, capsys):
+    calls = []
+    monkeypatch.setattr(api, "http_request", lambda *_args, **_kwargs: calls.append(True))
+    api.SSRF_CALLBACK_URL = None
+    api.test_ssrf("https://example.test/fetch?url=https%3A%2F%2Fexample.org", "GET", {}, None)
+    assert calls == []
+    assert "controlled HTTPS canary" in capsys.readouterr().out
