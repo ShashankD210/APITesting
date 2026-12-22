@@ -42,6 +42,10 @@ Repository = "https://github.com/ShashankD210/APITesting"
 package-dir = {"" = "src"}
 py-modules = ["api_pentest"]
 
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["apipentest*"]
+
 [tool.setuptools.package-data]
 "*" = ["*.md", "*.txt", "*.sh"]
 
