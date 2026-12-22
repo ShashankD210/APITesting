@@ -118,7 +118,7 @@ def test_ssrf_probe_requires_controlled_https_canary(monkeypatch, capsys):
     api.SSRF_CALLBACK_URL = None
     api.test_ssrf("https://example.test/fetch?url=https%3A%2F%2Fexample.org", "GET", {}, None)
     assert calls == []
-    assert "controlled HTTPS canary" in capsys.readouterr().out
+    assert "--ssrf-callback" in capsys.readouterr().out
 
 
 
