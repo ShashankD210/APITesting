@@ -30,11 +30,13 @@ Select the exact check names reported by the successful Actions runs:
 - `Python 3.13`
 - `Static security checks`
 - `SBOM generation`
-- `CodeQL` (if the CodeQL workflow reports this exact required check on the default branch)
+- `Analyze (python)` (CodeQL)
+- `Analyze (actions)` (CodeQL)
 
-Do not add a guessed check name. Run a representative pull request after enabling the
-ruleset, inspect its check-run names, and reconcile the required-check list if GitHub
-reports a missing or stale context.
+Do not add a guessed check name. These are the current CodeQL check-run names observed
+for the repository. Run a representative pull request after enabling the ruleset, inspect
+its check-run names, and reconcile the required-check list if GitHub reports a missing or
+stale context.
 
 ## Verification evidence
 
