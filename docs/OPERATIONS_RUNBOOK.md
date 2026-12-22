@@ -81,7 +81,7 @@ Configure the PyPI trusted publisher to match this repository, the `Publish to P
 
 In repository Settings -> Rules -> Rulesets, create an active branch ruleset targeting `main`:
 - Require pull requests before merging.
-- Require status checks: `Python 3.9`, `Python 3.10`, `Python 3.11`, `Python 3.12`, `Python 3.13`, `Static security checks`, and `SBOM generation`, and `CodeQL`.
+- Require status checks: `Python 3.9`, `Python 3.10`, `Python 3.11`, `Python 3.12`, `Python 3.13`, `Static security checks`, `SBOM generation`, and `CodeQL`.
 - Require branches to be up to date.
 - Require conversation resolution.
 - Block force pushes and branch deletion.
