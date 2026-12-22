@@ -104,3 +104,27 @@ def test_report_hash_and_evidence_chain_verification():
     assert verify_report(report)
     report["request_count"] = 2
     assert not verify_report(report)
+
+def test_manifest_does_not_cross_combine_paths_between_origins(tmp_path):
+    manifest = {
+        "authorized": True,
+        "targets": [
+            {"origin": "https://one.example.test", "paths": ["/one/"], "methods": ["GET"]},
+            {"origin": "https://two.example.test", "paths": ["/two/"], "methods": ["GET"]},
+        ],
+    }
+    path = tmp_path / "multi.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    policy = load_manifest(path, "https://one.example.test/one/resource")
+    assert policy.allows("https://one.example.test/one/resource", "GET")
+    assert not policy.allows("https://one.example.test/two/resource", "GET")
+    assert not policy.allows("https://two.example.test/one/resource", "GET")
+    assert policy.allows("https://two.example.test/two/resource", "GET")
+
+
+def test_manifest_blocks_encoded_path_traversal(tmp_path):
+    manifest = {"authorized": True, "targets": [{"origin": "https://api.example.test", "paths": ["/v1/"], "methods": ["GET"]}]}
+    path = tmp_path / "scope.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    policy = load_manifest(path, "https://api.example.test/v1/users")
+    assert not policy.allows("https://api.example.test/v1/%2e%2e/admin", "GET")
