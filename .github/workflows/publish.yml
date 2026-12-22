@@ -3,13 +3,20 @@ name: Publish to PyPI
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      publish_to_testpypi:
+        description: "Publish this verified build to TestPyPI (requires TestPyPI Trusted Publisher)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build release distributions
+    name: Build and attest release distributions
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,8 +56,9 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  publish:
-    name: Publish release to PyPI
+  publish-pypi:
+    name: Verify provenance and publish release to PyPI
+    if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -76,3 +84,34 @@ jobs:
           done
       - name: Publish with PyPI trusted publishing
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-testpypi:
+    name: Verify provenance and publish controlled build to TestPyPI
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_to_testpypi
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/api-pentest
+    permissions:
+      actions: read
+      attestations: read
+      contents: read
+      id-token: write
+    steps:
+      - name: Download built distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: python-distributions
+          path: dist/
+      - name: Verify build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for artifact in dist/*; do
+            gh attestation verify "$artifact" --repo "$GITHUB_REPOSITORY"
+          done
+      - name: Publish to TestPyPI using trusted publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
