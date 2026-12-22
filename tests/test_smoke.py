@@ -11,6 +11,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_PATH = os.path.join(PROJECT_ROOT, "src", "api_pentest.py")
@@ -61,30 +63,42 @@ def test_invalid_url_exit_code_nonzero():
 
 
 def test_yes_flag_skips_prompt():
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            payload = b'{"status":"ok"}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
         tmp_path = tmp.name
     try:
         result = subprocess.run(
             [
-                sys.executable, SRC_PATH,
-                "--no-color",
-                "-u", "http://httpbin.org/get",
-                "--modules", "excess",
-                "--yes",
-                "--output", tmp_path,
+                sys.executable, SRC_PATH, "--no-color",
+                "-u", f"http://127.0.0.1:{server.server_port}/health",
+                "--modules", "excess", "--yes", "--output", tmp_path,
                 "--timeout", "5",
             ],
-            capture_output=True,
-            text=True,
-            timeout=20,
+            capture_output=True, text=True, timeout=20,
         )
         assert result.returncode == 0, f"Run failed: {result.stderr}"
         with open(tmp_path, "r", encoding="utf-8") as fh:
             report = json.load(fh)
         assert "findings" in report
-        assert "target" in report
-        assert report["target"] == "http://httpbin.org/get"
+        assert report["target"].startswith("http://127.0.0.1:")
     finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
         if os.path.exists(tmp_path):
             os.unlink(tmp_path)
 
