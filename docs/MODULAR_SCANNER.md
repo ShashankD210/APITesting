@@ -1,12 +1,38 @@
-# Scanner modules, scope and evidence
+# Modular scanner and controlled contracts
 
-The original CLI entry point remains `src/api_pentest.py` for compatibility. Reusable, independently testable primitives now live in `src/apipentest/`:
+## Extracted components
 
-- `scope.py`: strict authorization manifest parsing and origin/path/method/request-budget policy.
-- `checks.py`: pure security predicates for API1–API5, API6 business-flow replay and API10 upstream schema validation.
-- `evidence.py`: secret sanitization, chained finding evidence and report verification.
-- `history.py`: optional SQLite assessment history.
+- `apipentest.transport`: injectable HTTP transport, scoped redirect policy, retries and
+  request-budget accounting. The legacy CLI calls this module through a compatibility
+  wrapper; output formats and existing module entry points remain stable.
+- `apipentest.contracts`: versioned application-specific identity and API1–API5/API6/API10
+  contract loader and bounded executor.
+- `apipentest.evidence_export`: S3 Object Lock export adapter with bucket lock/versioning
+  checks, SHA-256 checksum and retention mode.
+- `apipentest.evidence`: sanitized hash-chained evidence and report verification.
+- `apipentest.history`: local SQLite assessment and remediation history.
 
-The scanner applies the authorization policy to each outbound request and redirect. When no manifest is supplied, it retains a compatibility mode restricted to the exact target origin and configured safe methods; a signed manifest is strongly recommended for every assessment.
+The older API-specific probe functions remain in `src/api_pentest.py`. Transport has been
+extracted, but complete extraction of every probe into independent API modules is still
+outstanding. This is intentionally incremental to avoid changing probe semantics without
+tests for each routine.
 
-The existing network test routines remain in the CLI module and should be migrated into API-specific modules in a subsequent refactor. The new predicates are not a substitute for application-specific authorization contracts or full OWASP coverage.
+## Contract manifests
+
+See [APPLICATION_CONTRACTS.md](APPLICATION_CONTRACTS.md) and
+`examples/application-contracts.example.json`. Credentials are loaded only from
+environment variables; no secret values belong in the JSON manifest.
+
+## Retention-locked evidence
+
+See `apipentest.evidence_export.export_s3_object_lock`. It requires a bucket with S3
+Object Lock enabled and versioning enabled. COMPLIANCE mode is the default. Configure
+separate IAM administration, retention/legal-hold policy, encryption, logging, and recovery.
+The adapter does not provision the bucket or IAM policy and must be validated in a dedicated
+test account before use. SQLite is not an immutable evidence store.
+
+## Release and governance
+
+The release workflow still needs a controlled TestPyPI execution after the TestPyPI
+Trusted Publisher is configured. GitHub main branch protection is an administrator-side
+setting; the repository was last observed unprotected.

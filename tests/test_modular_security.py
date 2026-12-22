@@ -3,7 +3,7 @@ import json
 
 from apipentest.scope import load_manifest
 from apipentest.evidence import EvidenceLedger
-from apipentest.history import record_assessment, list_assessments, update_remediation, list_audit_events, list_remediation_history
+from apipentest.history import (record_assessment, list_assessments, update_remediation, list_audit_events, list_remediation_history, finding_fingerprint)
 from apipentest.checks import (
     identity_object_access, auth_contract, property_allowlist,
     function_authorization, resource_budget, business_flow_replay,
@@ -132,14 +132,14 @@ def test_manifest_blocks_encoded_path_traversal(tmp_path):
 def test_remediation_and_assessment_audit_events(tmp_path):
     db = tmp_path / "audit.sqlite3"
     record_assessment(str(db), "assessment-2", "https://api.example.test", "1.0.1",
-                      3, "b" * 64, [], metadata={"modules": ["auth"]}, actor="security-reviewer")
-    update_remediation(str(db), "assessment-2", "finding-abc", "in-progress",
+                      3, "b" * 64, [{"title": "authorization finding", "severity": "high"}], metadata={"modules": ["auth"]}, actor="security-reviewer")
+    update_remediation(str(db), "assessment-2", finding_fingerprint({"title": "authorization finding", "severity": "high"}), "in-progress",
                        owner="api-team", due_date="2027-01-15", note="Patch authorization check",
                        actor="reviewer")
-    update_remediation(str(db), "assessment-2", "finding-abc", "verified",
+    update_remediation(str(db), "assessment-2", finding_fingerprint({"title": "authorization finding", "severity": "high"}), "verified",
                        owner="api-team", note="Retest passed", actor="reviewer")
     events = list_audit_events(str(db), "assessment-2")
-    remediation = list_remediation_history(str(db), "assessment-2", "finding-abc")
+    remediation = list_remediation_history(str(db), "assessment-2", finding_fingerprint({"title": "authorization finding", "severity": "high"}))
     assert events[0]["event_type"] == "assessment_recorded"
     assert events[0]["actor"] == "security-reviewer"
     assert [item["status"] for item in remediation] == ["in-progress", "verified"]

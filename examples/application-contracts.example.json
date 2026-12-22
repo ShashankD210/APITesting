@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "max_requests": 30,
+  "identities": {
+    "anonymous": {"headers_env": "API_ANON_HEADERS_JSON"},
+    "user_a": {"headers_env": "API_USER_A_HEADERS_JSON"},
+    "user_b": {"headers_env": "API_USER_B_HEADERS_JSON"},
+    "admin": {"headers_env": "API_ADMIN_HEADERS_JSON"}
+  },
+  "api1": [
+    {
+      "id": "cross-owner-object-read",
+      "identity": "user_a",
+      "object_owner_identity": "user_b",
+      "owner_path": "/v1/tenants/tenant-b/objects/fixture-object-b",
+      "object_id_field": "id",
+      "method": "GET",
+      "path": "/v1/objects/{object_id}",
+      "expected_owner_status": [200],
+      "expected_status": [403, 404]
+    }
+  ],
+  "api2": [
+    {
+      "id": "anonymous-read",
+      "identity": "anonymous",
+      "method": "GET",
+      "path": "/v1/me",
+      "expected_status": [401, 403]
+    }
+  ],
+  "api3": [
+    {
+      "id": "mass-assignment-role",
+      "identity": "user_a",
+      "method": "PATCH",
+      "path": "/v1/profile",
+      "body": {"display_name": "fixture", "role": "admin"},
+      "expected_status": [400, 403, 422]
+    }
+  ],
+  "api4": [
+    {
+      "id": "bounded-rate-limit",
+      "identity": "user_a",
+      "method": "GET",
+      "path": "/v1/rate-limit-fixture",
+      "max_requests": 5,
+      "expected_status": [200, 429]
+    }
+  ],
+  "api5": [
+    {
+      "id": "user-cannot-call-admin-route",
+      "identity": "user_a",
+      "method": "GET",
+      "path": "/v1/admin/summary",
+      "expected_status": [403, 404]
+    }
+  ],
+  "api6": [
+    {
+      "id": "idempotent-order-create",
+      "identity": "user_a",
+      "method": "POST",
+      "path": "/v1/orders",
+      "body": {"sku": "fixture-sku", "quantity": 1},
+      "idempotency_key": "fixture-order-create-001",
+      "expected_status": [200, 201, 202],
+      "same_response": true
+    }
+  ],
+  "api10": [
+    {
+      "id": "upstream-response-allowlist",
+      "identity": "user_a",
+      "method": "GET",
+      "path": "/v1/integrations/fixture",
+      "allowed_fields": ["id", "status", "created_at"],
+      "max_response_bytes": 16384,
+      "expected_status": [200]
+    }
+  ]
+}
