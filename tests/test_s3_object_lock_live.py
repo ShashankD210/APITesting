@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from apipentest.evidence import EvidenceLedger
+from apipentest.evidence import EvidenceLedger, verify_report
 from apipentest.evidence_export import export_s3_object_lock
 
 
@@ -59,3 +59,21 @@ def test_live_s3_object_lock_retains_verified_report(tmp_path):
     assert stored["ObjectLockMode"] == "COMPLIANCE"
     assert stored["ObjectLockRetainUntilDate"] > datetime.now(timezone.utc)
     assert stored["Metadata"]["sha256"] == result["sha256"]
+    assert stored["ContentLength"] == report_path.stat().st_size
+
+    # Retrieve the exact immutable version, not merely the current key, and verify
+    # both byte-for-byte equality and the report's internal evidence hash chain.
+    retrieved = client.get_object(
+        Bucket=bucket, Key=key, VersionId=result["version_id"]
+    )
+    try:
+        stored_bytes = retrieved["Body"].read()
+    finally:
+        retrieved["Body"].close()
+
+    original_bytes = report_path.read_bytes()
+    assert stored_bytes == original_bytes
+    assert hashlib.sha256(stored_bytes).hexdigest() == result["sha256"]
+    retrieved_report = json.loads(stored_bytes)
+    assert verify_report(retrieved_report)
+    assert retrieved_report == report
