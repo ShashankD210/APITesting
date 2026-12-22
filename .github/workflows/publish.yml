@@ -28,7 +28,7 @@ jobs:
           python -m venv /tmp/api-pentest-venv
           /tmp/api-pentest-venv/bin/pip install dist/*.whl
           /tmp/api-pentest-venv/bin/api-pentest --modules-info
-          python -m pip install cyclonedx-bom
+          python -m pip install dist/*.whl cyclonedx-bom
           cyclonedx-py environment --output-file sbom.json --output-format JSON
       - name: Attest release build provenance
         uses: actions/attest-build-provenance@v2
@@ -58,6 +58,8 @@ jobs:
       url: https://pypi.org/p/api-pentest
     permissions:
       actions: read
+      attestations: read
+      contents: read
       id-token: write
     steps:
       - name: Download built distributions
@@ -65,5 +67,12 @@ jobs:
         with:
           name: python-distributions
           path: dist/
+      - name: Verify build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for artifact in dist/*; do
+            gh attestation verify "$artifact" --repo "$GITHUB_REPOSITORY"
+          done
       - name: Publish with PyPI trusted publishing
         uses: pypa/gh-action-pypi-publish@release/v1
