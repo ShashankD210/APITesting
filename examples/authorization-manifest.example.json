@@ -1,0 +1,12 @@
+{
+  "authorized": true,
+  "targets": [
+    {
+      "origin": "https://api.example.test",
+      "paths": ["/v1/"],
+      "exclude_paths": ["/v1/admin*", "/v1/billing/export*"],
+      "methods": ["GET", "HEAD", "OPTIONS"],
+      "max_requests": 80
+    }
+  ]
+}
