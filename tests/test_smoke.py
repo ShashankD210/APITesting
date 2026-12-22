@@ -118,7 +118,7 @@ def test_modules_registry():
                                 mod_names.add(key.value)
     expected = {
         "bola", "auth", "excess", "ratelimit",
-        "funcauth", "massassign", "sqli", "ssrf", "cors", "headers",
+        "funcauth", "massassign", "sqli", "ssrf", "cors", "headers", "inventory",
     }
     assert expected.issubset(mod_names), f"Missing modules: {expected - mod_names}"
 
