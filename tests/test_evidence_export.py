@@ -58,5 +58,5 @@ def test_s3_export_rejects_invalid_or_tampered_report(tmp_path):
     report = tmp_path / "report.json"
     report.write_text('{"findings":[],"report_sha256":"invalid"}', encoding="utf-8")
     retain = (datetime.now(timezone.utc) + timedelta(days=5)).isoformat()
-    with pytest.raises(ValueError, match="integrity"):
+    with pytest.raises(ValueError, match="verification failed"):
         export_s3_object_lock(str(report), "bucket", "key.json", retain, client=FakeS3())
