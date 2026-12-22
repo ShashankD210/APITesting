@@ -76,7 +76,14 @@
       "identity": "user_a",
       "method": "GET",
       "path": "/v1/integrations/fixture",
-      "allowed_fields": ["id", "status", "created_at"],
+      "allowed_fields": {
+        "$": ["id", "status", "profile"],
+        "$.profile": ["display_name", "status"]
+      },
+      "required_fields": {
+        "$": ["id", "profile"],
+        "$.profile": ["status"]
+      },
       "max_response_bytes": 16384,
       "expected_status": [200]
     }
