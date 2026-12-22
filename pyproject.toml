@@ -34,11 +34,12 @@ classifiers = [
 api-pentest = "api_pentest:main"
 
 [project.urls]
-Homepage = "https://github.com/example/api-pentest"
-Documentation = "https://github.com/example/api-pentest/blob/main/docs/README.md"
-Repository = "https://github.com/example/api-pentest"
+Homepage = "https://github.com/ShashankD210/APITesting"
+Documentation = "https://github.com/ShashankD210/APITesting/blob/main/docs/README.md"
+Repository = "https://github.com/ShashankD210/APITesting"
 
 [tool.setuptools]
+package-dir = {"" = "src"}
 py-modules = ["api_pentest"]
 
 [tool.setuptools.package-data]
