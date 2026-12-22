@@ -55,3 +55,15 @@ def test_mass_assignment_privileged_role_is_not_applied():
         assert status == 200 and data["role"] == "user"
     finally:
         api.close()
+
+def test_api4_rate_limit_and_api10_upstream_schema_validation():
+    from apipentest.checks import validate_upstream_payload
+    api = ControlledAPI()
+    try:
+        statuses = [request(api.url + "/limited", token="alice-token")[0] for _ in range(7)]
+        assert 429 in statuses
+        status, upstream = request(api.url + "/upstream", token="alice-token")
+        assert status == 200
+        assert not validate_upstream_payload(json.dumps(upstream), ["id", "status"])
+    finally:
+        api.close()
