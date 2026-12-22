@@ -32,6 +32,7 @@ classifiers = [
 
 [project.scripts]
 api-pentest = "api_pentest:main"
+api-pentest-remediation = "apipentest.remediation_cli:main"
 
 [project.urls]
 Homepage = "https://github.com/ShashankD210/APITesting"
