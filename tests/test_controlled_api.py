@@ -25,11 +25,17 @@ def test_tenant_isolation_and_role_based_admin_access():
         assert status == 200 and data["owner_id"] == "alice"
         status, _ = request(api.url + "/objects/object-a", token="bob-token")
         assert status == 403
+        status, _ = request(api.url + "/objects/object-admin", token="alice-token")
+        assert status == 403
+        status, admin_object = request(api.url + "/objects/object-admin", token="admin-token")
+        assert status == 200 and admin_object["owner_id"] == "admin"
         status, _ = request(api.url + "/admin", token="alice-token")
         assert status == 403
         status, data = request(api.url + "/admin", token="admin-token")
         assert status == 200 and data["admin"] is True
         status, _ = request(api.url + "/profile")
+        assert status == 401
+        status, _ = request(api.url + "/profile", token="invalid-token")
         assert status == 401
     finally:
         api.close()

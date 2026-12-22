@@ -13,3 +13,6 @@ dist/
 docs/scan_report_*.json
 docs/scan_report_*.html
 docs/scan_report_*.pdf
+
+*.sqlite3
+*.db

@@ -28,7 +28,7 @@ class ControlledAPI:
                     obj = fixture.objects.get(obj_id)
                     if not user or not obj:
                         return self._send(404 if not obj else 401, {"error": "not found"})
-                    if obj["tenant"] != user["tenant"]:
+                    if obj["tenant"] != user["tenant"] or (obj["owner_id"] != user["id"] and user["role"] != "admin"):
                         return self._send(403, {"error": "forbidden"})
                     return self._send(200, obj)
                 if self.path == "/admin":
@@ -85,6 +85,7 @@ class ControlledAPI:
         self.objects = {
             "object-a": {"id": "object-a", "tenant": "tenant-a", "owner_id": "alice", "value": "alpha"},
             "object-b": {"id": "object-b", "tenant": "tenant-b", "owner_id": "bob", "value": "beta"},
+            "object-admin": {"id": "object-admin", "tenant": "tenant-a", "owner_id": "admin", "value": "admin-only"},
         }
         self.transfers = {}
         self.rate_hits = 0
