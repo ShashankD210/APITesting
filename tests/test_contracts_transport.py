@@ -29,11 +29,12 @@ def test_contract_loader_resolves_headers_only_from_environment(tmp_path):
     path = tmp_path / "contracts.json"
     path.write_text(json.dumps({
         "version": 1,
-        "identities": {"alice": {"headers_env": "ALICE_HEADERS"}},
-        "api1": [{"id": "owner-boundary", "identity": "alice", "object_owner_identity": "alice",
-                  "path": "/v1/objects/42", "expected_status": [403, 404]}],
+        "identities": {"alice": {"headers_env": "ALICE_HEADERS"}, "bob": {"headers_env": "BOB_HEADERS"}},
+        "api1": [{"id": "owner-boundary", "identity": "alice", "object_owner_identity": "bob",
+                  "owner_path": "/v1/objects/42", "object_id_field": "id",
+                  "path": "/v1/objects/{object_id}", "expected_status": [403, 404]}],
     }), encoding="utf-8")
-    loaded = load_contracts(path, {"ALICE_HEADERS": '{"Authorization":"Bearer test-secret"}'})
+    loaded = load_contracts(path, {"ALICE_HEADERS": '{"Authorization":"Bearer test-secret"}', "BOB_HEADERS": '{"Authorization":"Bearer owner-secret"}'})
     assert loaded["identities"]["alice"]["Authorization"] == "Bearer test-secret"
     assert "test-secret" not in path.read_text(encoding="utf-8")
 
@@ -81,3 +82,31 @@ def test_contract_runner_fails_api10_unexpected_upstream_fields(tmp_path):
         lambda *_args: (200, {}, '{"id":"x","internal_debug":true}', None),
     )
     assert not result["passed"]
+
+
+def test_api1_contract_discovers_owner_object_then_tests_as_other_identity(tmp_path):
+    path = tmp_path / "api1.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "identities": {"caller": {"headers_env": "CALLER_HEADERS"},
+                       "owner": {"headers_env": "OWNER_HEADERS"}},
+        "api1": [{"id": "cross-owner-read", "identity": "caller",
+                  "object_owner_identity": "owner", "owner_path": "/v1/objects/owned",
+                  "object_id_field": "id", "path": "/v1/objects/{object_id}",
+                  "expected_owner_status": [200], "expected_status": [403, 404]}],
+    }), encoding="utf-8")
+    contract = load_contracts(path, {"CALLER_HEADERS": '{"X-Identity":"caller"}',
+                                     "OWNER_HEADERS": '{"X-Identity":"owner"}'})
+    calls = []
+
+    def request(url, method, headers, body):
+        calls.append((url, headers))
+        if headers["X-Identity"] == "owner":
+            return 200, {}, '{"id":"owned-7"}', None
+        return 403, {}, "forbidden", None
+
+    result = execute_contracts(contract, "https://api.example.test", _policy(), request)
+    assert result["passed"]
+    assert calls[0][1]["X-Identity"] == "owner"
+    assert calls[1][0].endswith("/v1/objects/owned-7")
+    assert calls[1][1]["X-Identity"] == "caller"
