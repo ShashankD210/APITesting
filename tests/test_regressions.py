@@ -26,12 +26,16 @@ def test_http_client_keeps_certificate_verification_enabled(monkeypatch):
         def read(self):
             return b"ok"
 
-    def fake_urlopen(_request, timeout, context):
-        captured["context"] = context
-        captured["timeout"] = timeout
-        return Response()
+    class FakeOpener:
+        def open(self, _request, timeout):
+            captured["timeout"] = timeout
+            return Response()
 
-    monkeypatch.setattr(api.urllib.request, "urlopen", fake_urlopen)
+    def fake_build_opener(*handlers):
+        captured["context"] = handlers[0]._context
+        return FakeOpener()
+
+    monkeypatch.setattr(api.urllib.request, "build_opener", fake_build_opener)
     status, _headers, body, _waf = api.http_request(
         "https://example.test/health", retries=1
     )
@@ -60,7 +64,7 @@ def test_jwt_none_probe_does_not_raise_name_error(monkeypatch, capsys):
 
 def test_http_client_blocks_out_of_scope_origin(monkeypatch):
     called = []
-    monkeypatch.setattr(api.urllib.request, "urlopen", lambda *_args, **_kwargs: called.append(True))
+    monkeypatch.setattr(api.urllib.request, "build_opener", lambda *_args: called.append(True))
     api.SCAN_SCOPE_ORIGIN = ("https", "allowed.example", 443)
     status, _headers, body, _waf = api.http_request("https://other.example/private", retries=1)
     assert status == 0
@@ -82,7 +86,11 @@ def test_http_client_enforces_hard_request_budget(monkeypatch):
         def read(self):
             return b"ok"
 
-    monkeypatch.setattr(api.urllib.request, "urlopen", lambda *_args, **_kwargs: Response())
+    class FakeOpener:
+        def open(self, _request, timeout):
+            return Response()
+
+    monkeypatch.setattr(api.urllib.request, "build_opener", lambda *_args: FakeOpener())
     api.SCAN_SCOPE_ORIGIN = ("https", "example.test", 443)
     api.SCAN_REQUEST_COUNT = 0
     api.SCAN_REQUEST_BUDGET = 1
