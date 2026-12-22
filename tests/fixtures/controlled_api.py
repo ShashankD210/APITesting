@@ -39,6 +39,13 @@ class ControlledAPI:
                     if not user:
                         return self._send(401, {"error": "unauthorized"})
                     return self._send(200, {"user": user["id"], "tenant": user["tenant"]})
+                if self.path == "/limited":
+                    fixture.rate_hits += 1
+                    if fixture.rate_hits > 5:
+                        return self._send(429, {"error": "rate limited"})
+                    return self._send(200, {"ok": True})
+                if self.path == "/upstream":
+                    return self._send(200, {"id": "partner-1", "status": "ok", "isAdmin": True})
                 return self._send(404, {"error": "not found"})
 
             def do_POST(self):
@@ -80,6 +87,7 @@ class ControlledAPI:
             "object-b": {"id": "object-b", "tenant": "tenant-b", "owner_id": "bob", "value": "beta"},
         }
         self.transfers = {}
+        self.rate_hits = 0
 
     def close(self):
         self.server.shutdown()
