@@ -110,3 +110,83 @@ def test_api1_contract_discovers_owner_object_then_tests_as_other_identity(tmp_p
     assert calls[0][1]["X-Identity"] == "owner"
     assert calls[1][0].endswith("/v1/objects/owned-7")
     assert calls[1][1]["X-Identity"] == "caller"
+
+
+def test_api6_business_flow_verifies_persisted_state_after_idempotency_replay(tmp_path):
+    path = tmp_path / "api6-flow.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "identities": {"buyer": {"headers_env": "BUYER_HEADERS"}},
+        "api6": [{
+            "id": "place-order",
+            "identity": "buyer",
+            "path": "/v1/orders",
+            "method": "POST",
+            "body": {"sku": "demo"},
+            "idempotency_key": "order-key-1",
+            "expected_status": [201],
+            "verification_path": "/v1/orders/order-1",
+            "verification_field": "status",
+            "expected_value": "confirmed"
+        }]
+    }), encoding="utf-8")
+    contract = load_contracts(path, {"BUYER_HEADERS": '{"X-Test-Identity":"buyer"}'})
+    calls = []
+    def request(url, method, headers, body):
+        calls.append((url, method, body, headers.get("Idempotency-Key")))
+        if method == "POST":
+            return 201, {}, '{"id":"order-1"}', None
+        return 200, {}, '{"status":"confirmed"}', None
+    result = execute_contracts(contract, "https://api.example.test", _policy(), request, allow_active=True)
+    assert result["passed"]
+    assert result["request_count"] == 3
+    assert [call[1] for call in calls] == ["POST", "POST", "GET"]
+    assert calls[0][2] == calls[1][2]
+    assert calls[2][2] is None
+    assert calls[0][3] == calls[1][3] == "order-key-1"
+    assert result["results"][0]["business_flow"]["state_matches"]
+
+
+def test_api6_business_flow_fails_when_persisted_state_does_not_match(tmp_path):
+    path = tmp_path / "api6-state-mismatch.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "identities": {"buyer": {"headers_env": "BUYER_HEADERS"}},
+        "api6": [{
+            "id": "place-order",
+            "identity": "buyer",
+            "path": "/v1/orders",
+            "method": "POST",
+            "idempotency_key": "order-key-2",
+            "verification_path": "/v1/orders/order-2",
+            "verification_field": "status",
+            "expected_value": "confirmed"
+        }]
+    }), encoding="utf-8")
+    contract = load_contracts(path, {"BUYER_HEADERS": "{}"})
+    def request(url, method, headers, body):
+        return (201, {}, '{"id":"order-2"}', None) if method == "POST" else (200, {}, '{"status":"pending"}', None)
+    result = execute_contracts(contract, "https://api.example.test", _policy(), request, allow_active=True)
+    assert not result["passed"]
+
+
+def test_api10_rejects_nested_unapproved_upstream_fields(tmp_path):
+    path = tmp_path / "api10-nested.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "identities": {"proxy": {"headers_env": "PROXY_HEADERS"}},
+        "api10": [{
+            "id": "nested-upstream-allowlist",
+            "identity": "proxy",
+            "path": "/v1/proxy",
+            "allowed_fields": ["id", "status", "profile"],
+            "required_fields": ["id", "profile"],
+            "expected_status": [200]
+        }]
+    }), encoding="utf-8")
+    contract = load_contracts(path, {"PROXY_HEADERS": "{}"})
+    result = execute_contracts(
+        contract, "https://api.example.test", _policy(),
+        lambda *_: (200, {}, '{"id":"1","profile":{"status":"ok","internal_debug":true}}', None),
+    )
+    assert not result["passed"]

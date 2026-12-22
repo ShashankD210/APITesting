@@ -43,11 +43,14 @@ contract limits.
   are secure.
 - API4 can repeat a bounded request up to 50 times to exercise a fixture rate limit.
 - API6 repeats the same request with the same idempotency key and, by default, expects
-  equivalent response bodies. Applications with different idempotency semantics should
-  define and validate their own expected effect.
-- API10 checks the response body of the configured gateway/integration route against an
-  allowlist and byte limit. It does not inspect the internal upstream network or prove
-  upstream TLS/authentication configuration.
+  equivalent response bodies. For stateful workflows, add `verification_path`,
+  `verification_field` and `expected_value`; the scanner then performs a scoped GET
+  after the replay and checks the persisted business state. Set `verification_identity`
+  only when the verification read must use a different configured identity.
+- API10 checks the configured gateway/integration response against an allowlist at every
+  nested object level, enforces a response byte limit, and can require selected top-level
+  fields with `required_fields`. It does not inspect the internal upstream network or
+  prove upstream TLS/authentication configuration.
 
 All results include case identifiers, request counts and statuses; identity header values
 and response bodies are not copied into the result summary. Use synthetic test data only.
