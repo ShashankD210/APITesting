@@ -47,3 +47,8 @@ api-pentest --help
 - Do not commit scan reports, credentials, bearer tokens, or customer response bodies.
 - Publish signed/tagged releases and retain build artifacts.
 - Only run the scanner against explicitly authorized targets.
+
+
+## Governance
+
+See [Repository Governance](REPOSITORY_GOVERNANCE.md) for the required `main` branch protection checks, GitHub environment setup, and exact PyPI Trusted Publisher identity.
