@@ -6,7 +6,7 @@ Configure a GitHub ruleset or branch protection rule for `main` in repository Se
 
 Required policy:
 - Require pull requests; prohibit direct pushes and force pushes.
-- Require the CI jobs **Python 3.9**, **Python 3.10**, **Python 3.11**, **Python 3.12**, **Python 3.13**, **Static security checks**, and **SBOM generation**, and **CodeQL**.
+- Require the CI jobs **Python 3.9**, **Python 3.10**, **Python 3.11**, **Python 3.12**, **Python 3.13**, **Static security checks**, **SBOM generation**, and **CodeQL**.
 - Require the branch to be up to date before merge.
 - Require at least one independent approval where team size permits; dismiss stale approvals after new commits.
 - Require conversation resolution.
