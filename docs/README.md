@@ -86,6 +86,10 @@ Optional PDF reports require:
 pip3 install fpdf2 --break-system-packages
 ```
 
+## Security testing controls
+
+See [Safe Scanning](SAFE_SCANNING.md) and the [OWASP API Security 2023 coverage matrix](OWASP_COVERAGE.md) for scope enforcement, request budgets, SSRF safeguards, and current category coverage.
+
 ## Deployment
 
 See [Deployment Guide](DEPLOYMENT.md) for CI/CD, release, and PyPI publishing configuration.
