@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,13 +25,29 @@ jobs:
           python -m pip install --upgrade pip build twine
           python -m build
           python -m twine check dist/*
+          python -m venv /tmp/api-pentest-venv
+          /tmp/api-pentest-venv/bin/pip install dist/*.whl
+          /tmp/api-pentest-venv/bin/api-pentest --modules-info
+          python -m pip install cyclonedx-bom
+          cyclonedx-py environment --output-file sbom.json --output-format JSON
+      - name: Attest release build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.whl,dist/*.tar.gz
       - name: Upload distributions
         uses: actions/upload-artifact@v4
         with:
           name: python-distributions
           path: dist/
           if-no-files-found: error
-          retention-days: 5
+          retention-days: 30
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-sbom
+          path: sbom.json
+          if-no-files-found: error
+          retention-days: 90
 
   publish:
     name: Publish release to PyPI
