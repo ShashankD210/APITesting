@@ -2,6 +2,7 @@
 import importlib.util
 import pathlib
 import ssl
+import json
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "api_pentest.py"
@@ -118,3 +119,32 @@ def test_ssrf_probe_requires_controlled_https_canary(monkeypatch, capsys):
     api.test_ssrf("https://example.test/fetch?url=https%3A%2F%2Fexample.org", "GET", {}, None)
     assert calls == []
     assert "controlled HTTPS canary" in capsys.readouterr().out
+
+
+
+def test_api9_inventory_flags_route_missing_from_openapi(tmp_path, capsys):
+    spec_path = tmp_path / "openapi.json"
+    spec_path.write_text(
+        json.dumps({"openapi": "3.0.3", "info": {"title": "fixture", "version": "1"}, "paths": {"/known": {"get": {}}}}),
+        encoding="utf-8",
+    )
+    api.OPENAPI_SPEC_PATH = str(spec_path)
+    api.FINDINGS.clear()
+    api.test_inventory("https://example.test/undocumented", "GET", {}, None)
+    assert any("absent from supplied API inventory" in item["title"] for item in api.FINDINGS)
+    assert api.FINDINGS[-1]["confidence"] == "suspected"
+    api.OPENAPI_SPEC_PATH = None
+
+
+def test_api9_inventory_matches_openapi_path_parameters(tmp_path, capsys):
+    spec_path = tmp_path / "openapi.json"
+    spec_path.write_text(
+        json.dumps({"openapi": "3.0.3", "info": {"title": "fixture", "version": "1"}, "paths": {"/users/{id}": {"get": {}}}}),
+        encoding="utf-8",
+    )
+    api.OPENAPI_SPEC_PATH = str(spec_path)
+    api.FINDINGS.clear()
+    api.test_inventory("https://example.test/users/123", "GET", {}, None)
+    assert not api.FINDINGS
+    assert "represented in the supplied OpenAPI inventory" in capsys.readouterr().out
+    api.OPENAPI_SPEC_PATH = None
