@@ -1,3 +1,5 @@
+import hashlib
+import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -22,9 +24,16 @@ class FakeS3:
         return {"VersionId": "fixture-version-1"}
 
 
+def _valid_report():
+    report = {"findings": []}
+    payload = json.dumps(report, sort_keys=True, separators=(",", ":")).encode()
+    report["report_sha256"] = hashlib.sha256(payload).hexdigest()
+    return json.dumps(report, sort_keys=True, separators=(",", ":"))
+
+
 def test_s3_object_lock_export_checks_bucket_and_records_digest(tmp_path):
     report = tmp_path / "report.json"
-    report.write_text('{"findings":[]}', encoding="utf-8")
+    report.write_text(_valid_report(), encoding="utf-8")
     client = FakeS3()
     retain = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
     result = export_s3_object_lock(str(report), "evidence-bucket", "assessments/a.json", retain, client=client)
@@ -39,7 +48,15 @@ def test_s3_object_lock_export_checks_bucket_and_records_digest(tmp_path):
 ])
 def test_s3_export_rejects_bucket_without_retention_controls(tmp_path, client, message):
     report = tmp_path / "report.json"
-    report.write_text("{}", encoding="utf-8")
+    report.write_text(_valid_report(), encoding="utf-8")
     retain = (datetime.now(timezone.utc) + timedelta(days=5)).isoformat()
     with pytest.raises(ValueError, match=message):
         export_s3_object_lock(str(report), "bucket", "key.json", retain, client=client)
+
+
+def test_s3_export_rejects_invalid_or_tampered_report(tmp_path):
+    report = tmp_path / "report.json"
+    report.write_text('{"findings":[],"report_sha256":"invalid"}', encoding="utf-8")
+    retain = (datetime.now(timezone.utc) + timedelta(days=5)).isoformat()
+    with pytest.raises(ValueError, match="verification failed"):
+        export_s3_object_lock(str(report), "bucket", "key.json", retain, client=FakeS3())
