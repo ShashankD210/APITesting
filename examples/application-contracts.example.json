@@ -12,8 +12,11 @@
       "id": "cross-owner-object-read",
       "identity": "user_a",
       "object_owner_identity": "user_b",
+      "owner_path": "/v1/tenants/tenant-b/objects/fixture-object-b",
+      "object_id_field": "id",
       "method": "GET",
-      "path": "/v1/tenants/tenant-b/objects/fixture-object-b",
+      "path": "/v1/objects/{object_id}",
+      "expected_owner_status": [200],
       "expected_status": [403, 404]
     }
   ],
