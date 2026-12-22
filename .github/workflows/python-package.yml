@@ -75,7 +75,7 @@ jobs:
           python-version: "3.12"
       - name: Generate CycloneDX SBOM
         run: |
-          python -m pip install --upgrade pip cyclonedx-bom
+          python -m pip install --upgrade pip . cyclonedx-bom
           cyclonedx-py environment --output-file sbom.json --output-format JSON
       - name: Upload SBOM
         uses: actions/upload-artifact@v4
