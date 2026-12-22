@@ -4,7 +4,7 @@
 
 Only scan assets for which you have written authorization. The CLI accepts one target origin at a time. Requests to another scheme/host/port are rejected, and redirects are followed only when they remain on that exact origin. DNS aliases and alternate ports are treated as different origins; use the canonical authorized origin.
 
-The scanner does not currently resolve a formal multi-host scope file. Do not work around origin enforcement by passing untrusted redirectors or proxy URLs.
+The scanner does not currently resolve a formal multi-host scope file. By default, active write-oriented probes (PUT/DELETE/PATCH method tests, mass assignment, and SQL injection) are skipped. Use `--enable-active-probes` only in a disposable, authorized test environment. The default scan method must be GET or HEAD. Do not work around origin enforcement by passing untrusted redirectors or proxy URLs.
 
 ## Request budget
 
