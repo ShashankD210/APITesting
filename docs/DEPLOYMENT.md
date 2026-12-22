@@ -10,6 +10,8 @@ The `CI and security checks` workflow runs on pushes and pull requests to `main`
 
 ## PyPI publishing
 
+> Publishing is intentionally gated until the package name is registered and the trusted publisher is configured.
+
 The `Publish to PyPI` workflow is configured to run only when a GitHub Release is published. It uses PyPI trusted publishing (OIDC); no long-lived PyPI token is stored in GitHub secrets.
 
 Before the first release:
