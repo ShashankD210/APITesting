@@ -37,6 +37,12 @@ separate IAM administration, retention/legal-hold policy, encryption, logging, a
 The adapter does not provision the bucket or IAM policy and must be validated in a dedicated
 test account before use. SQLite is not an immutable evidence store.
 
+A real AWS integration test is available as `tests/test_s3_object_lock_live.py`. Run it only
+with `APIPENTEST_S3_TEST_BUCKET` set and AWS credentials supplied through the standard
+boto3 credential chain. It creates an immutable COMPLIANCE object under the configured
+prefix; it deliberately does not delete that object. Set `APIPENTEST_S3_TEST_PREFIX` and
+`APIPENTEST_S3_RETENTION_DAYS` as needed. The test is skipped when no bucket is configured.
+
 ## Release and governance
 
 The release workflow still needs a controlled TestPyPI execution after the TestPyPI
