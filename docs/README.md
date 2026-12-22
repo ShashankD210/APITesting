@@ -15,7 +15,7 @@ Pure-Python CLI tool for OWASP API Top 10 security testing. No external dependen
 
 ```bash
 git clone https://github.com/ShashankD210/APITesting.git
-cd api-pentest
+cd APITesting
 python3 --version   # >= 3.9 required
 ./src/api_pentest.py --help
 ```
